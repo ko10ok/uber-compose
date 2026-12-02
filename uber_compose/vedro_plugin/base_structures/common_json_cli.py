@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from dataclasses import fields
 import json
 import re
 from typing import Callable
@@ -87,19 +88,16 @@ class CommandResult:
             return prefix + repr(value)
 
     def __str__(self):
-        stderr_key = "stderr"
-        if self.stderr != []:
-            stderr_key = "❌ stderr"
-        fields = [
-            self._format_value("stdout", self.stdout),
-            self._format_value(stderr_key, self.stderr),
-            self._format_value("cmd", self.cmd, print_new_line=True),
-            self._format_value("env", self.env),
-            self._format_value("exit_code", self.exit_code),
-            self._format_value("waiting_done_successfully", self.waiting_done_successfully),
-        ]
+        formatted_fields = []
+        for field in fields(self):
+            key = field.name
+            if key == "stderr" and self.stderr != []:
+                key = "❌ stderr"
+            formatted_fields.append(
+                self._format_value(key, getattr(self, field.name)),
+            )
 
-        return f"{self.__class__.__name__}(\n" + ",\n".join(fields) + "\n)"
+        return f"{self.__class__.__name__}(\n" + ",\n".join(formatted_fields) + "\n)"
 
     def _has_no_errors(self) -> bool:
         if self.stderr != []:
